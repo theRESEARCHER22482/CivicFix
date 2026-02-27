@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>CivicFix — Leaderboard</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@700;800;900&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <div id="nav-placeholder"></div>
+    <main class="ip page-fade">
+        <div class="bc"><a href="dashboard.html">Home</a> › <span>Leaderboard</span></div>
+        <div class="ph">
+            <h2>🏆 Leaderboard</h2>
+            <p>Top citizens ranked by issues reported.</p>
+        </div>
+        <div class="lbt gc">
+            <div class="lbh">
+                <div>Rank</div>
+                <div>Citizen</div>
+                <div style="text-align:center">Reports</div>
+                <div style="text-align:center">Resolved</div>
+            </div>
+            <div id="lb-body"></div>
+        </div>
+    </main>
+    <div id="footer-placeholder"></div>
+    <script src="shared.js"></script>
+    <script>
+        const user = requireAuth();
+        if (user) { renderNav('leaderboard'); renderFooter(); renderLeaderboard('lb-body'); }
+    </script>
+</body>
+
+</html>

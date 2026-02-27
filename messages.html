@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>CivicFix — Messages</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@700;800;900&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <div id="nav-placeholder"></div>
+    <main class="ip page-fade" style="padding-bottom:0">
+        <div class="bc"><a href="dashboard.html">Home</a> › <span>Messages</span></div>
+        <div class="gc msgl">
+            <div class="cpanel">
+                <div class="chd">
+                    <h3>💬 Chats</h3>
+                    <div class="csw"><span class="csi">🔍</span><input type="text" id="csearch"
+                            placeholder="Search users…" oninput="filterContacts()" /></div>
+                </div>
+                <div class="cl" id="cl"></div>
+            </div>
+            <div class="chatpanel" id="chatpanel">
+                <div id="chat-ph" class="chat-ph">
+                    <div class="cpi">💬</div>
+                    <p style="font-weight:600">Select a contact</p>
+                    <p style="font-size:.8rem">Pick someone to start chatting.</p>
+                </div>
+                <div id="chat-act" class="hidden" style="display:flex;flex-direction:column;height:100%">
+                    <div class="chat-hd">
+                        <div id="chat-av" class="lbav" style="width:33px;height:33px;font-size:.77rem"></div>
+                        <div>
+                            <h4 id="chat-nm"></h4>
+                            <p style="font-size:.7rem;color:var(--txtl)">Reporter</p>
+                        </div>
+                    </div>
+                    <div class="chat-msgs" id="chat-msgs"></div>
+                    <div id="tyind" class="tyind hidden">
+                        <div class="td"></div>
+                        <div class="td"></div>
+                        <div class="td"></div>
+                    </div>
+                    <div class="chat-foot"><textarea id="chat-inp" placeholder="Type a message…" rows="1"
+                            onkeydown="chatKD(event)" oninput="chatTyp()"></textarea><button class="btn btna"
+                            onclick="sendMsg()">Send ➤</button></div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div id="footer-placeholder"></div>
+    <script src="shared.js"></script>
+    <script>
+        const user = requireAuth();
+        if (user) {
+            renderNav('messages'); renderFooter();
+            let activePeer = null, typTimeout = null;
+
+            // Check if we should open a specific peer (from profile.html)
+            const openPeerId = S.g('cf_open_peer');
+            if (openPeerId) { S.s('cf_open_peer', null); }
+
+            function markRead(peerId) {
+                const all = S.msgs(), key = msgKey(user.id, peerId);
+                if (all[key]) all[key].forEach(m => { if (m.to === user.id) m.read = true; });
+                S.s('cf_msgs', all);
+            }
+            function renderMessages() {
+                const key = msgKey(user.id, activePeer.id);
+                const thread = S.msgs()[key] || [];
+                const box = document.getElementById('chat-msgs');
+                if (!thread.length) { box.innerHTML = '<p style="text-align:center;color:var(--txtl);font-size:.8rem;padding:1rem">No messages yet. Say hello!</p>'; return; }
+                box.innerHTML = thread.map(m => { const me = m.from === user.id; return `<div class="mb ${me ? 'me' : 'them'}"><div class="mt">${esc(m.text)}</div><div class="mts">${fmtTs(m.ts)}</div></div>`; }).join('');
+                box.scrollTop = box.scrollHeight;
+            }
+            function openChat(peer) {
+                activePeer = peer; markRead(peer.id);
+                renderContacts(document.getElementById('csearch').value.trim().toLowerCase());
+                document.getElementById('chat-ph').classList.add('hidden');
+                const act = document.getElementById('chat-act'); act.classList.remove('hidden'); act.style.display = 'flex';
+                const av = document.getElementById('chat-av'); av.textContent = initials(peer.name); av.style.background = nameGrad(peer.name);
+                document.getElementById('chat-nm').textContent = peer.name;
+                renderMessages(); document.getElementById('chat-inp').focus();
+                // Update nav badge
+                const badge = document.getElementById('msg-badge'); if (badge) badge.classList.add('hidden');
+            }
+            function renderContacts(q) {
+                const others = S.users().filter(u => u.id !== user.id && (!q || u.name.toLowerCase().includes(q)));
+                const all = S.msgs();
+                const cl = document.getElementById('cl');
+                if (!others.length) { cl.innerHTML = '<p style="padding:1rem;font-size:.82rem;color:var(--txtl)">No other users yet.</p>'; return; }
+                cl.innerHTML = others.map(u => {
+                    const key = msgKey(user.id, u.id), thread = all[key] || [], last = thread[thread.length - 1];
+                    const unread = thread.filter(m => m.to === user.id && !m.read).length;
+                    const isActive = activePeer && activePeer.id === u.id;
+                    return `<div class="ci3${isActive ? ' active' : ''}" onclick="openContactById('${u.id}')">
+        <div class="ci3-av" style="background:${nameGrad(u.name)}">${initials(u.name)}</div>
+        <div class="ci3-inf"><div class="ci3-nm">${esc(u.name)}</div><div class="ci3-ls">${last ? esc(last.text).slice(0, 35) : 'No messages yet'}</div></div>
+        ${unread > 0 ? `<div class="ci3-ub">${unread}</div>` : ''}
+      </div>`;
+                }).join('');
+            }
+            window.openContactById = function (id) { const peer = S.users().find(u => u.id === id); if (peer) openChat(peer); };
+            window.filterContacts = function () { renderContacts(document.getElementById('csearch').value.trim().toLowerCase()); };
+            window.sendMsg = function () {
+                if (!activePeer) return;
+                const inp = document.getElementById('chat-inp'), text = inp.value.trim(); if (!text) return;
+                const all = S.msgs(), key = msgKey(user.id, activePeer.id);
+                if (!all[key]) all[key] = [];
+                all[key].push({ from: user.id, to: activePeer.id, text, ts: Date.now(), read: false });
+                S.s('cf_msgs', all); inp.value = '';
+                renderMessages(); renderContacts(document.getElementById('csearch').value.trim().toLowerCase());
+            };
+            window.chatKD = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } };
+            window.chatTyp = function () {
+                clearTimeout(typTimeout);
+                document.getElementById('tyind').classList.remove('hidden');
+                typTimeout = setTimeout(() => document.getElementById('tyind').classList.add('hidden'), 1200);
+            };
+            renderContacts('');
+            if (openPeerId) { const peer = S.users().find(u => u.id === openPeerId); if (peer) openChat(peer); }
+        }
+    </script>
+</body>
+
+</html>

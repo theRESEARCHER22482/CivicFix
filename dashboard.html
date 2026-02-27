@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>CivicFix — Dashboard</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@700;800;900&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <div id="nav-placeholder"></div>
+    <main class="ip page-fade" id="main">
+        <div class="bc"><a href="dashboard.html">Home</a> › <span>Dashboard</span></div>
+        <div class="wbn">
+            <h2 id="wname">Welcome back 👋</h2>
+            <p>Help keep the city safe — every report matters.</p>
+            <div class="srow">
+                <div class="spill" id="stat-rep">📋 0 Reports</div>
+                <div class="spill" id="stat-res">✅ 0 Resolved</div>
+                <div class="spill">🌐 Active Reporter</div>
+            </div>
+        </div>
+        <div class="gc t3b">
+            <h3>🏆 Top Reporters This Month</h3>
+            <div class="t3g" id="t3g"></div>
+        </div>
+        <div class="secttitle">⚡ Quick Actions</div>
+        <div class="qag">
+            <a href="report.html" class="qac gc">
+                <div class="ci">📸</div>
+                <h4>Report Hazard</h4>
+                <p>Submit a photo report.</p>
+            </a>
+            <a href="my-reports.html" class="qac gc">
+                <div class="ci">📁</div>
+                <h4>My Reports</h4>
+                <p>Track your submissions.</p>
+            </a>
+            <a href="leaderboard.html" class="qac gc">
+                <div class="ci">🏆</div>
+                <h4>Leaderboard</h4>
+                <p>See top reporters.</p>
+            </a>
+            <a href="news.html" class="qac gc">
+                <div class="ci">📰</div>
+                <h4>Latest News</h4>
+                <p>Civic incidents near you.</p>
+            </a>
+            <a href="messages.html" class="qac gc">
+                <div class="ci">💬</div>
+                <h4>Messages</h4>
+                <p>Chat with reporters.</p>
+            </a>
+            <a href="complaint.html" class="qac gc">
+                <div class="ci">📬</div>
+                <h4>Complaint</h4>
+                <p>Formal complaint form.</p>
+            </a>
+        </div>
+    </main>
+    <div id="footer-placeholder"></div>
+    <script src="shared.js"></script>
+    <script>
+        const user = requireAuth();
+        if (user) {
+            renderNav('dashboard'); renderFooter();
+            document.getElementById('wname').textContent = 'Welcome back, ' + user.name + ' 👋';
+            const all = S.reports(), mine = all.filter(r => r.userId === user.id);
+            document.getElementById('stat-rep').textContent = '📋 ' + mine.length + ' Report' + (mine.length !== 1 ? 's' : '');
+            document.getElementById('stat-res').textContent = '✅ ' + mine.filter(r => r.status === 'Resolved').length + ' Resolved';
+            const real = S.users().map(u => { const ur = all.filter(r => r.userId === u.id); return { name: u.name, count: ur.length, resolved: ur.filter(r => r.status === 'Resolved').length }; });
+            const top = [...real, ...DUMMY].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 3);
+            const medals = ['🥇', '🥈', '🥉'], rks = ['r1', 'r2', 'r3'];
+            const g = document.getElementById('t3g');
+            if (!top.length || top[0].count === 0) { g.innerHTML = '<p style="color:var(--txtm);grid-column:1/-1">No reporters yet — be the first!</p>'; }
+            else g.innerHTML = top.map((r, i) => `<div class="t3c ${rks[i]}"><div class="mdl">${medals[i]}</div><div class="rn">${esc(r.name)}</div><div class="rc">${r.count} report${r.count !== 1 ? 's' : ''}</div></div>`).join('');
+        }
+    </script>
+</body>
+
+</html>

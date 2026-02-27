@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>CivicFix — Complaint</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@700;800;900&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <div id="nav-placeholder"></div>
+    <main class="ip page-fade">
+        <div class="bc"><a href="dashboard.html">Home</a> › <span>Complaint</span></div>
+        <div class="ph">
+            <h2>📬 Formal Complaint</h2>
+            <p>Submit a detailed complaint for authority review.</p>
+        </div>
+        <div id="cmp-suc" class="hidden">
+            <div class="suc gc">
+                <div class="si">🎉</div>
+                <h3>Complaint Submitted!</h3>
+                <p>Will be reviewed within 48 hours.</p>
+                <button class="btn btnp" style="width:auto;margin-top:1.2rem;padding:.6rem 1.75rem"
+                    id="again-btn">Submit Another</button>
+            </div>
+        </div>
+        <div id="cmp-fw">
+            <div class="ccard gc">
+                <form id="cmp-form">
+                    <div class="frow">
+                        <div class="fg"><label>Full Name</label><input type="text" id="c-nm" required /></div>
+                        <div class="fg"><label>Email</label><input type="email" id="c-em" required /></div>
+                    </div>
+                    <div class="frow">
+                        <div class="fg"><label>Phone</label><input type="tel" id="c-ph" /></div>
+                        <div class="fg"><label>Issue Type</label>
+                            <select id="c-tp" required>
+                                <option value="" disabled selected>Select…</option>
+                                <option>Pothole</option>
+                                <option>Broken Traffic Light</option>
+                                <option>Broken Streetlight</option>
+                                <option>Garbage Dumping</option>
+                                <option>Water Leakage</option>
+                                <option>Noise Complaint</option>
+                                <option>Illegal Parking</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="fg"><label>Location</label><input type="text" id="c-loc" required /></div>
+                    <div class="fg"><label>Detailed Description</label><textarea id="c-dsc" style="min-height:115px"
+                            required></textarea></div>
+                    <button type="submit" class="btn btna" style="width:100%">📤 Submit Complaint</button>
+                </form>
+            </div>
+        </div>
+    </main>
+    <div id="footer-placeholder"></div>
+    <script src="shared.js"></script>
+    <script>
+        const user = requireAuth();
+        if (user) {
+            renderNav('complaint'); renderFooter();
+            document.getElementById('c-nm').value = user.name || '';
+            document.getElementById('c-em').value = user.email || '';
+            document.getElementById('cmp-form').addEventListener('submit', e => {
+                e.preventDefault();
+                document.getElementById('cmp-fw').classList.add('hidden');
+                document.getElementById('cmp-suc').classList.remove('hidden');
+                e.target.reset();
+            });
+            document.getElementById('again-btn').addEventListener('click', () => {
+                document.getElementById('cmp-suc').classList.add('hidden');
+                document.getElementById('cmp-fw').classList.remove('hidden');
+                document.getElementById('c-nm').value = user.name || '';
+                document.getElementById('c-em').value = user.email || '';
+            });
+        }
+    </script>
+</body>
+
+</html>

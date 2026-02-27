@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>CivicFix — News</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@700;800;900&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <div id="nav-placeholder"></div>
+    <main class="ip page-fade">
+        <div class="bc"><a href="dashboard.html">Home</a> › <span>News</span></div>
+        <div class="ph">
+            <h2>📰 Latest Civic Incidents</h2>
+            <p>Stay informed about hazards and civic issues across India.</p>
+        </div>
+        <div id="news-ct"></div>
+    </main>
+    <div id="footer-placeholder"></div>
+    <script src="shared.js"></script>
+    <script>
+        const user = requireAuth();
+        if (user) {
+            renderNav('news'); renderFooter();
+            const emojis = ['👍', '😢', '😡', '🙏'];
+            function renderReactions(a) {
+                const artRxn = S.reactions()[a.id] || {};
+                const userRxn = artRxn[user.id] || '';
+                return emojis.map(e => { const cnt = Object.values(artRxn).filter(v => v === e).length; return `<button class="rbtn${userRxn === e ? ' active' : ''}" onclick="doReact('${a.id}','${e}')">${e}${cnt > 0 ? ' ' + cnt : ''}</button>`; }).join('');
+            }
+            function renderComments(a) {
+                const cmts = (S.comments()[a.id] || []);
+                return cmts.map(c => `<div class="citem"><div class="cav" style="background:${nameGrad(c.name)}">${initials(c.name)}</div><div class="cbody"><div class="cname">${esc(c.name)}</div><div class="ctxt">${esc(c.text)}</div><div class="cts">${fmtTs(c.ts)}</div></div></div>`).join('');
+            }
+            document.getElementById('news-ct').innerHTML = NEWS.map(a => {
+                const sevCls = a.sev === 'Critical' ? 'bsev-c' : a.sev === 'High' ? 'bsev-h' : 'bsev-m';
+                const cmts = S.comments()[a.id] || [];
+                return `<div class="ncard gc">
+      <div class="nmeta"><span class="badge ${sevCls}">${a.sev}</span><span class="nloc">📍 ${a.loc}</span><span class="ndate">📅 ${a.date}</span></div>
+      <div class="ntitle">${a.title}</div>
+      <div class="nbody">${a.body}</div>
+      <div class="reactions" id="rxn-${a.id}">${renderReactions(a)}</div>
+      <div class="csec">
+        <h5>💬 Comments (<span id="cc-${a.id}">${cmts.length}</span>)</h5>
+        <div class="clist" id="cl-${a.id}">${renderComments(a)}</div>
+        <div class="cir"><textarea id="ci-${a.id}" placeholder="Write a comment…" rows="1"></textarea><button class="btn btna" onclick="doComment('${a.id}')">Post</button></div>
+      </div>
+    </div>`;
+            }).join('');
+
+            window.doReact = function (artId, emoji) {
+                const rxns = S.reactions();
+                if (!rxns[artId]) rxns[artId] = {};
+                if (rxns[artId][user.id] === emoji) delete rxns[artId][user.id];
+                else rxns[artId][user.id] = emoji;
+                S.s('cf_reactions', rxns);
+                const a = NEWS.find(x => x.id === artId);
+                const el = document.getElementById('rxn-' + artId);
+                if (el) el.innerHTML = renderReactions(a);
+            };
+            window.doComment = function (artId) {
+                const inp = document.getElementById('ci-' + artId);
+                const text = inp.value.trim(); if (!text) return;
+                const cmts = S.comments();
+                if (!cmts[artId]) cmts[artId] = [];
+                const c = { userId: user.id, name: user.name, text, ts: Date.now() };
+                cmts[artId].push(c); S.s('cf_comments', cmts);
+                const cl = document.getElementById('cl-' + artId);
+                const cc = document.getElementById('cc-' + artId);
+                if (cl) { const item = document.createElement('div'); item.className = 'citem'; item.innerHTML = `<div class="cav" style="background:${nameGrad(user.name)}">${initials(user.name)}</div><div class="cbody"><div class="cname">${esc(user.name)}</div><div class="ctxt">${esc(text)}</div><div class="cts">Just now</div></div>`; cl.appendChild(item); cl.scrollTop = cl.scrollHeight; }
+                if (cc) cc.textContent = cmts[artId].length;
+                inp.value = '';
+            };
+        }
+    </script>
+</body>
+
+</html>

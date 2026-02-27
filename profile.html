@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>CivicFix — Profile</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@700;800;900&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <div id="nav-placeholder"></div>
+    <main class="ip page-fade">
+        <div class="bc"><a href="dashboard.html">Home</a> › <span>Profile</span></div>
+
+        <!-- Hero -->
+        <div class="prof-hero">
+            <div class="prof-av-lg" id="prof-av"></div>
+            <div class="prof-info">
+                <h2 id="prof-name"></h2>
+                <p id="prof-email"></p>
+                <p id="prof-joined" style="margin-top:.35rem;font-size:.8rem;opacity:.65"></p>
+                <div class="prof-stats" id="prof-stats"></div>
+            </div>
+        </div>
+
+        <!-- My Reports -->
+        <div class="prof-sec">
+            <div class="secttitle">📋 My Reports</div>
+            <div id="prof-reports"></div>
+        </div>
+
+        <!-- Conversations -->
+        <div class="prof-sec">
+            <div class="secttitle">💬 Conversations</div>
+            <div class="conv-list" id="conv-list"></div>
+        </div>
+
+        <!-- Customization -->
+        <div class="prof-sec">
+            <div class="secttitle">🎨 Customization</div>
+            <div class="cust-grid">
+                <!-- Dark Mode -->
+                <div class="cust-card gc">
+                    <h4>🌙 Appearance</h4>
+                    <div class="tog-row">
+                        <label for="dark-tog">Dark Mode</label>
+                        <label class="tog-sw"><input type="checkbox" id="dark-tog" /><span
+                                class="tog-sl"></span></label>
+                    </div>
+                </div>
+                <!-- Font Size -->
+                <div class="cust-card gc">
+                    <h4>🔤 Font Size</h4>
+                    <select class="pref-sel" id="fs-sel">
+                        <option value="small">Small</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="large">Large</option>
+                    </select>
+                </div>
+                <!-- Accent Color -->
+                <div class="cust-card gc">
+                    <h4>🎨 Accent Color</h4>
+                    <div class="accent-opts" id="accent-opts">
+                        <div class="accent-opt" data-accent="orange"
+                            style="background:linear-gradient(135deg,#ea580c,#fb923c)" title="Orange"></div>
+                        <div class="accent-opt" data-accent="blue"
+                            style="background:linear-gradient(135deg,#2563eb,#60a5fa)" title="Blue"></div>
+                        <div class="accent-opt" data-accent="green"
+                            style="background:linear-gradient(135deg,#15803d,#4ade80)" title="Green"></div>
+                        <div class="accent-opt" data-accent="purple"
+                            style="background:linear-gradient(135deg,#6d28d9,#a78bfa)" title="Purple"></div>
+                        <div class="accent-opt" data-accent="red"
+                            style="background:linear-gradient(135deg,#b91c1c,#f87171)" title="Red"></div>
+                    </div>
+                </div>
+                <!-- Language -->
+                <div class="cust-card gc">
+                    <h4>🌐 Language</h4>
+                    <select class="pref-sel" id="lang-sel">
+                        <option value="en">English</option>
+                        <option value="hi">Hindi (हिंदी)</option>
+                        <option value="ta">Tamil (தமிழ்)</option>
+                        <option value="te">Telugu (తెలుగు)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div id="footer-placeholder"></div>
+    <script src="shared.js"></script>
+    <script>
+        const user = requireAuth();
+        if (user) {
+            renderNav('profile'); renderFooter();
+
+            // ── Hero ──
+            const av = document.getElementById('prof-av');
+            av.textContent = initials(user.name); av.style.background = nameGrad(user.name);
+            document.getElementById('prof-name').textContent = user.name;
+            document.getElementById('prof-email').textContent = user.email;
+            document.getElementById('prof-joined').textContent = 'Joined ' + fmtDate(user.joined);
+
+            const mine = S.reports().filter(r => r.userId === user.id);
+            const resolved = mine.filter(r => r.status === 'Resolved').length;
+            const rank = getRank(user.id);
+            document.getElementById('prof-stats').innerHTML = `
+    <div class="pstat"><div class="pv">${mine.length}</div><div class="pk">Reports</div></div>
+    <div class="pstat"><div class="pv">${resolved}</div><div class="pk">Resolved</div></div>
+    <div class="pstat"><div class="pv">#${rank}</div><div class="pk">Rank</div></div>`;
+
+            // ── Reports ──
+            renderReportCards(mine.reverse(), 'prof-reports');
+
+            // ── Conversations ──
+            const all = S.msgs();
+            const myThreads = Object.entries(all).filter(([key]) => key.split('_').includes(user.id));
+            const cl = document.getElementById('conv-list');
+            if (!myThreads.length) {
+                cl.innerHTML = '<p style="color:var(--txtm);font-size:.88rem">No conversations yet. <a href="messages.html" style="color:var(--a);font-weight:600">Start one!</a></p>';
+            } else {
+                const items = myThreads.map(([key, thread]) => {
+                    const otherId = key.split('_').find(id => id !== user.id);
+                    const other = S.users().find(u => u.id === otherId);
+                    if (!other) return '';
+                    const last = thread[thread.length - 1];
+                    return `<div class="conv-item" onclick="openConv('${other.id}')">
+        <div class="conv-av" style="background:${nameGrad(other.name)}">${initials(other.name)}</div>
+        <div class="conv-info">
+          <div class="conv-nm">${esc(other.name)}</div>
+          <div class="conv-last">${last ? esc(last.text) : 'No messages'}</div>
+        </div>
+        <div class="conv-ts">${last ? fmtTs(last.ts) : ''}</div>
+      </div>`;
+                }).filter(Boolean);
+                cl.innerHTML = items.length ? items.join('') : '<p style="color:var(--txtm);font-size:.88rem">No conversations yet.</p>';
+            }
+            window.openConv = function (peerId) { S.s('cf_open_peer', peerId); window.location.href = 'messages.html'; };
+
+            // ── Customization ──
+            // Dark mode toggle
+            const darkTog = document.getElementById('dark-tog');
+            darkTog.checked = (S.g('cf_theme') || 'light') === 'dark';
+            darkTog.addEventListener('change', () => {
+                S.s('cf_theme', darkTog.checked ? 'dark' : 'light');
+                applyPrefs();
+                const btn = document.getElementById('themetog'); if (btn) btn.textContent = darkTog.checked ? '☀️' : '🌙';
+            });
+
+            // Font size
+            const fsSel = document.getElementById('fs-sel');
+            fsSel.value = S.g('cf_fs') || 'medium';
+            fsSel.addEventListener('change', () => { S.s('cf_fs', fsSel.value); applyPrefs(); });
+
+            // Accent color
+            const currAccent = S.g('cf_accent') || 'orange';
+            document.querySelectorAll('.accent-opt').forEach(el => {
+                if (el.dataset.accent === currAccent) el.classList.add('sel');
+                el.addEventListener('click', () => {
+                    document.querySelectorAll('.accent-opt').forEach(x => x.classList.remove('sel'));
+                    el.classList.add('sel');
+                    S.s('cf_accent', el.dataset.accent);
+                    applyPrefs();
+                });
+            });
+
+            // Language
+            const langSel = document.getElementById('lang-sel');
+            langSel.value = S.g('cf_lang') || 'en';
+            langSel.addEventListener('change', () => S.s('cf_lang', langSel.value));
+        }
+    </script>
+</body>
+
+</html>

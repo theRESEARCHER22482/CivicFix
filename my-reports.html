@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>CivicFix — My Reports</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@700;800;900&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <div id="nav-placeholder"></div>
+    <main class="ip page-fade">
+        <div class="bc"><a href="dashboard.html">Home</a> › <span>My Reports</span></div>
+        <div class="ph">
+            <h2>📁 My Reports</h2>
+            <p>All issues you have submitted.</p>
+        </div>
+        <div id="reports-ct"></div>
+    </main>
+    <div id="footer-placeholder"></div>
+    <script src="shared.js"></script>
+    <script>
+        const user = requireAuth();
+        if (user) {
+            renderNav('myreports'); renderFooter();
+            const mine = S.reports().filter(r => r.userId === user.id).reverse();
+            renderReportCards(mine, 'reports-ct');
+        }
+    </script>
+</body>
+
+</html>

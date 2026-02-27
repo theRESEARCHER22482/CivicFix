@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>CivicFix — Report an Issue</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@700;800;900&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <div id="nav-placeholder"></div>
+    <main class="ip page-fade">
+        <div class="bc"><a href="dashboard.html">Home</a> › <span>Report Issue</span></div>
+        <div class="ph">
+            <h2>📋 Report an Issue</h2>
+            <p>Submit a photo report to local authorities.</p>
+        </div>
+        <div class="gc" style="padding:1.75rem;max-width:650px;margin:0 auto">
+            <div id="rep-al" class="al al-e hidden"></div>
+            <div id="rep-ok" class="al al-s hidden">✅ Report submitted! Redirecting…</div>
+            <form id="rep-form">
+                <div class="fg">
+                    <label>📷 Upload Photo <span style="color:var(--err);font-size:.71rem">(required — each photo used
+                            once only)</span></label>
+                    <div class="upa"><input type="file" id="rep-photo" accept="image/*" required />
+                        <div class="ui">📷</div>
+                        <p>Click or drag & drop</p>
+                        <p style="font-size:.72rem;color:var(--txtl)">PNG, JPG, WEBP – max 5 MB</p>
+                    </div>
+                    <img id="photoPreview" alt="" />
+                </div>
+                <div class="fg"><label>🚧 Issue Type</label>
+                    <select id="rep-type" required>
+                        <option value="" disabled selected>Select…</option>
+                        <option>Pothole</option>
+                        <option>Broken Traffic Light</option>
+                        <option>Broken Streetlight</option>
+                        <option>Garbage Dumping</option>
+                        <option>Water Leakage</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+                <div class="fg"><label>📍 Location</label><input type="text" id="rep-loc"
+                        placeholder="e.g. MG Road, Sector 12" required /></div>
+                <div class="fg"><label>📝 Description</label><textarea id="rep-desc"
+                        placeholder="Describe the issue in detail…" required></textarea></div>
+                <button type="submit" class="btn btna" style="width:100%" id="rep-btn">🚀 Submit Report</button>
+            </form>
+        </div>
+    </main>
+    <div id="footer-placeholder"></div>
+    <script src="shared.js"></script>
+    <script>
+        const user = requireAuth();
+        if (user) {
+            renderNav('report'); renderFooter();
+            let photoDataUrl = null, photoHash = null, photoProcessing = false;
+            document.getElementById('rep-photo').addEventListener('change', function () {
+                const file = this.files[0]; if (!file) return;
+                if (file.size > 5 * 1024 * 1024) { showAl(document.getElementById('rep-al'), 'Photo must be under 5 MB.'); this.value = ''; return; }
+                photoProcessing = true;
+                const btn = document.getElementById('rep-btn'); btn.textContent = '🔍 Analysing…'; btn.disabled = true;
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    photoDataUrl = ev.target.result;
+                    document.getElementById('photoPreview').src = photoDataUrl;
+                    document.getElementById('photoPreview').style.display = 'block';
+                    const img = new Image();
+                    img.onload = () => {
+                        const cv = document.createElement('canvas'); cv.width = 32; cv.height = 32;
+                        const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, 32, 32);
+                        const d = ctx.getImageData(0, 0, 32, 32).data;
+                        let h = 0; for (let i = 0; i < d.length; i += 4)h = (h * 31 + d[i] * 65536 + d[i + 1] * 256 + d[i + 2]) >>> 0;
+                        const meta = file.size + file.name + file.lastModified;
+                        let mh = 0; for (let i = 0; i < meta.length; i++)mh = (mh * 31 + meta.charCodeAt(i)) >>> 0;
+                        photoHash = 'ph_' + (h ^ mh).toString(16) + '_' + file.size;
+                        photoProcessing = false; btn.textContent = '🚀 Submit Report'; btn.disabled = false;
+                    };
+                    img.onerror = () => { photoHash = 'ph_meta_' + file.size + file.lastModified; photoProcessing = false; btn.textContent = '🚀 Submit Report'; btn.disabled = false; };
+                    img.src = photoDataUrl;
+                };
+                reader.readAsDataURL(file);
+            });
+            document.getElementById('rep-form').addEventListener('submit', e => {
+                e.preventDefault();
+                const al = document.getElementById('rep-al'), ok = document.getElementById('rep-ok');
+                if (photoProcessing) { showAl(al, 'Image still processing…'); return; }
+                if (!photoDataUrl) { showAl(al, 'Please upload a photo.'); return; }
+                if (!photoHash) { showAl(al, 'Image still processing…'); return; }
+                const hashes = S.hashes();
+                if (hashes[photoHash]) { showAl(al, 'This photo has already been used. Please upload a new, original photo.'); return; }
+                const report = { id: Date.now().toString(), userId: user.id, userName: user.name, type: document.getElementById('rep-type').value, location: document.getElementById('rep-loc').value.trim(), desc: document.getElementById('rep-desc').value.trim(), photo: photoDataUrl, status: 'Pending', date: new Date().toISOString() };
+                const reports = S.reports(); reports.push(report); S.saveR(reports);
+                hashes[photoHash] = { userId: user.id, userName: user.name, reportId: report.id, date: report.date }; S.saveH(hashes);
+                e.target.reset(); photoDataUrl = null; photoHash = null; document.getElementById('photoPreview').style.display = 'none';
+                ok.classList.remove('hidden');
+                setTimeout(() => window.location.href = 'my-reports.html', 1800);
+            });
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>CivicFix — Sign Up</title>
+    <meta name="description" content="Create your CivicFix account and start reporting civic hazards." />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@700;800;900&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <div class="auth-page">
+        <div class="pbg" id="particles"></div>
+        <div class="acard">
+            <div class="alg">
+                <div class="aico">👤</div>
+                <h1>Create Account</h1>
+                <p class="sub">Join thousands making a difference.</p>
+            </div>
+            <div id="al" class="al al-e hidden"></div>
+            <form id="sup-form">
+                <div class="fg"><label>Full Name</label><input type="text" id="nm" placeholder="John Doe" required />
+                </div>
+                <div class="fg"><label>Email</label><input type="email" id="em" placeholder="you@email.com" required />
+                </div>
+                <div class="fg"><label>Password</label><input type="password" id="pw" placeholder="Min 6 characters"
+                        required minlength="6" /></div>
+                <button class="btn btnp" type="submit">Create Account →</button>
+            </form>
+            <p class="aswitch">Have an account? <a href="index.html">Sign in</a></p>
+        </div>
+    </div>
+    <script src="shared.js"></script>
+    <script>
+        if (S.cur()) window.location.href = 'dashboard.html';
+        makeParticles('particles');
+        document.getElementById('sup-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const nm = document.getElementById('nm').value.trim();
+            const em = document.getElementById('em').value.trim().toLowerCase();
+            const pw = document.getElementById('pw').value;
+            const al = document.getElementById('al');
+            const users = S.users();
+            if (users.find(u => u.email === em)) { showAl(al, 'Email already registered.'); return; }
+            const user = { id: Date.now().toString(), name: nm, email: em, password: pw, joined: new Date().toISOString() };
+            users.push(user); S.saveU(users); S.setCur(user);
+            window.location.href = 'dashboard.html';
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>CivicFix — Login</title>
+    <meta name="description" content="Login to CivicFix and report civic hazards in your community." />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@700;800;900&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <div class="auth-page" id="auth-wrap">
+        <div class="pbg" id="particles"></div>
+        <div class="acard">
+            <div class="alg">
+                <div class="aico">🛠️</div>
+                <h1>CivicFix</h1>
+                <p class="sub">Your community, your voice.</p>
+            </div>
+            <div id="al" class="al al-e hidden"></div>
+            <form id="lin-form">
+                <div class="fg"><label>Email</label><input type="email" id="em" placeholder="you@email.com" required />
+                </div>
+                <div class="fg"><label>Password</label><input type="password" id="pw" placeholder="••••••••" required />
+                </div>
+                <button class="btn btnp" type="submit">Sign In →</button>
+            </form>
+            <p class="aswitch">No account? <a href="signup.html">Create one</a></p>
+        </div>
+    </div>
+    <script src="shared.js"></script>
+    <script>
+        // Redirect if already logged in
+        if (S.cur()) window.location.href = 'dashboard.html';
+        makeParticles('particles');
+        document.getElementById('lin-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const em = document.getElementById('em').value.trim().toLowerCase();
+            const pw = document.getElementById('pw').value;
+            const al = document.getElementById('al');
+            const user = S.users().find(u => u.email === em && u.password === pw);
+            if (!user) { showAl(al, 'Invalid email or password.'); return; }
+            S.setCur(user);
+            window.location.href = 'dashboard.html';
+        });
+    </script>
+</body>
+
+</html>
